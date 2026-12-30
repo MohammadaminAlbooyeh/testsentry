@@ -1,0 +1,7 @@
+name: 'testsentry'
+description: 'Flag PRs that weaken tests'
+runs:
+  using: 'composite'
+  steps:
+    - run: echo "not implemented"
+      shell: bash
