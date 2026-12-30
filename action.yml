@@ -1,7 +1,42 @@
-name: 'testsentry'
-description: 'Flag PRs that weaken tests'
+name: testsentry
+description: Flag pull requests that make tests pass by making them weaker.
+branding:
+  icon: shield
+  color: blue
+inputs:
+  base:
+    description: Ref to compare against. Defaults to the pull request's base branch.
+    required: false
+    default: ''
+  github-token:
+    description: Token used to comment on the pull request.
+    required: false
+    default: ${{ github.token }}
+  python-version:
+    description: Python used to run testsentry. It must be able to parse your tests.
+    required: false
+    default: '3.12'
 runs:
-  using: 'composite'
+  using: composite
   steps:
-    - run: echo "not implemented"
+    - uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+    # Installed outside the workspace, with -I, so that files in the pull
+    # request cannot be imported in place of testsentry or its dependencies.
+    - name: Install testsentry
       shell: bash
+      working-directory: ${{ runner.temp }}
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        python -I -m venv "$RUNNER_TEMP/testsentry-venv"
+        "$RUNNER_TEMP/testsentry-venv/bin/python" -I -m pip install --quiet "$ACTION_PATH"
+    - name: Check for weakened tests
+      shell: bash
+      env:
+        INPUT_BASE: ${{ inputs.base }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+      run: |
+        base="${INPUT_BASE:-origin/${GITHUB_BASE_REF:?set the base input outside pull requests}}"
+        "$RUNNER_TEMP/testsentry-venv/bin/testsentry" check --base "$base" --github

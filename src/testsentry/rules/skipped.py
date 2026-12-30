@@ -1,13 +1,11 @@
-from ..models import Finding
+"""TS002: skip, skipif or xfail added."""
+from .base import finding
 
 
 def check(paired):
     out = []
     for old, new in paired:
-        if new.skipped and not old.skipped:
-            out.append(Finding(rule="TS002", severity="error", file=new.file, test=new.name,
-                               message="skip/xfail added"))
-        if new.xfail and not old.xfail:
-            out.append(Finding(rule="TS002", severity="error", file=new.file, test=new.name,
-                               message="xfail added"))
+        added = sorted(new.markers - old.markers)
+        if added:
+            out.append(finding("TS002", new.file, new.qualname, f"{', '.join(added)} added", new.line))
     return out
